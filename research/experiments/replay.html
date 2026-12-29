@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReadingTheCourt • Dallas at Miami</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b28;color:#f3f7fc;font:15px system-ui;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:14px}header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:12px}h1{font-size:20px;margin:0}small,label{color:#afc2d6;font-size:12px}
+strong{font-size:22px}article{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px}
+svg{width:100%;max-height:66vh;background:#1a293a;border-radius:12px}aside{background:#19293a;padding:14px;border-radius:12px}
+.row{padding:3px 5px;border-radius:5px}.row span:last-child{margin-left:auto}.home{background:#ad2344}.visitor{background:#175cb6}
+b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:13px}
+.active{background:#384351;outline:1px solid #ffb240}h2{font-size:12px;letter-spacing:1px;margin:10px 0 4px;color:#b4c9dc}
+button,select{font:inherit;border:0;border-radius:7px;background:#30455b;color:white;padding:8px 12px;cursor:pointer}
+#play{background:#ffb240;color:#152436;font-weight:bold;min-width:80px}input{width:100%;margin:16px 0;accent-color:#ffb240}
+#status{margin-left:auto}#stats{display:flex;justify-content:space-between}p{margin:8px 0}
+@media(max-width:720px){article{grid-template-columns:1fr}svg{max-height:none}}
+</style>
+<main><header><div><h1>Dallas at Miami</h1><small>READING THE COURT &nbsp; / &nbsp; 01 JAN 2016 &nbsp; / &nbsp; WINDOW 1</small></div>
+<div>Q1 &nbsp; <strong id="clock"></strong> &emsp; Shot &nbsp; <strong id="shot"></strong></div></header>
+<article><div><svg viewBox="45 -2 51 54" aria-label="Right half court, jersey numbers and orange basketball">
+<g stroke="#fff9ea" fill="#e5bc87" stroke-width=".18">
+<rect x="47" width="47" height="50"/>
+<path d="M47 19 A6 6 0 0 1 47 31 M94 3H79.8 A23.75 23.75 0 0 0 79.8 47H94" fill="none"/>
+<path d="M94 17H75V33H94" fill="#d49e65"/>
+<path d="M75 19A6 6 0 0 0 75 31 M88.75 21A4 4 0 0 0 88.75 29" fill="none"/>
+<path d="M90 22V28" stroke="#48392e" stroke-width=".35"/>
+<circle cx="88.75" cy="25" r=".75" stroke="#c44017" fill="none"/>
+</g><g id="marks"></g></svg></div>
+<aside><div id="stats"><div><small>Ball height · ft</small><br><strong id="height"></strong></div>
+<div><small>Floor speed · ft/s</small><br><strong id="speed"></strong></div></div>
+<p><small>Speed uses the preceding interval. Orange trail shows the last 0.4 s.</small></p>
+<div id="roster"></div><p><small>Gold marks the closest player in the floor plane. Ball control is unknown.</small></p></aside></article>
+<input type="range" id="seek" min="0" value="0" aria-label="Frame">
+<footer><button id="play">Play</button><button id="reset">Start</button><button id="prev">← Back</button><button id="next">Next →</button>
+<select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+<span id="status"></span></footer>
+<p><small>Space to play or pause · Arrow keys step one frame · Home rewinds · </small>
+<button id="spike">Speed spike</button> <button id="rim">Near rim</button></p></main>
+<script>
+const [players,frames]=/*DATA*/;
+const el=id=>document.getElementById(id), last=frames.length-1;
+let index=0, running=false, start, request;
+el('seek').max=last;
+for(const team of ['home','visitor']){
+ el('roster').innerHTML+='<h2>'+(team==='home'?'MIAMI':'DALLAS')+' · DISTANCE TO BALL (FT)</h2>';
+ for(const p of players.filter(p=>p.team===team)){
+  el('roster').innerHTML+='<div class="row" id="r'+p.i+'"><b class="'+team+'">'+p.number+'</b>'+p.name+' <small>'+p.pid+'</small><span id="d'+p.i+'"></span></div>';
+ }
+}
+function draw(k){
+ index=k;
+ const f=frames[k], [x,y,z]=f.xyz[0], cs=Math.round(f.clock*100);
+ el('clock').textContent=Math.floor(cs/6000)+':'+((cs%6000)/100).toFixed(2).padStart(5,'0');
+ el('shot').textContent=f.shot?.toFixed(2)??'—';
+ el('height').textContent=z.toFixed(2);
+ el('speed').textContent=f.speed?.toFixed(2)??'—';
+ el('seek').value=k;
+ el('status').textContent=(k+1)+' / '+frames.length+' · '+(f.time/1000).toFixed(3)+' s';
+ let svg='';
+ for(const p of players){
+  const [a,b]=f.xyz[p.i+1], near=p.i===f.near;
+  el('d'+p.i).textContent=f.gap[p.i].toFixed(2);
+  el('r'+p.i).classList.toggle('active',near);
+  svg+='<g transform="translate('+a+' '+(50-b)+')"><title>'+p.name+' '+p.pid+'</title><circle r="1.17" fill="'+(p.team==='home'?'#ad2344':'#175cb6')+'" stroke="'+(near?'#ffcd44':'white')+'" stroke-width="'+(near?.35:.12)+'"/><text y=".42" font-size="1.24" font-weight="bold" text-anchor="middle" fill="white">'+p.number+'</text></g>';
+ }
+ const trail=frames.slice(0,k+1).filter(g=>f.time-g.time<=400).map(g=>g.xyz[0][0]+','+(50-g.xyz[0][1]));
+ el('marks').innerHTML=svg+'<polyline fill="none" stroke="#ff6e00" stroke-width=".23" points="'+trail.join(' ')+'"/><circle cx="'+x+'" cy="'+(50-y)+'" r=".57" fill="#ff8500" stroke="#40200b" stroke-width=".16"/>';
+}
+function pause(){running=false;cancelAnimationFrame(request);el('play').textContent='Play'}
+function go(k){pause();draw(Math.max(0,Math.min(last,k)))}
+function tick(now){
+ const elapsed=(now-start)*Number(el('rate').value);
+ let k=index;
+ while(k<last && frames[k+1].time<=elapsed) k++;
+ if(k!==index)draw(k);
+ if(k===last)pause();else request=requestAnimationFrame(tick);
+}
+function play(){
+ if(running)return pause();
+ if(index===last)draw(0);
+ running=true;el('play').textContent='Pause';
+ start=performance.now()-frames[index].time/Number(el('rate').value);
+ request=requestAnimationFrame(tick);
+}
+el('play').onclick=play;
+el('reset').onclick=()=>go(0);
+el('prev').onclick=()=>go(index-1);
+el('next').onclick=()=>go(index+1);
+el('seek').oninput=e=>go(Number(e.target.value));
+el('rate').onchange=()=>{if(running){pause();play()}};
+el('spike').onclick=()=>go(frames.findIndex(f=>f.speed===Math.max(...frames.map(g=>g.speed))));
+el('rim').onclick=()=>go(frames.findIndex(f=>f.time>=4400));
+document.onkeydown=e=>{
+ if(e.target.tagName==='SELECT')return;
+ const action={ArrowLeft:el('prev').onclick,ArrowRight:el('next').onclick,Home:el('reset').onclick,Space:play}[e.code];
+ if(action){e.preventDefault();action()}
+};
+draw(0);
+</script></html>

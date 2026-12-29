@@ -1,0 +1,115 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReadingTheCourt • Cleveland film study</title>
+<style>
+body{background:#101a27;color:#eef4fc;font:16px system-ui;font-variant-numeric:tabular-nums;margin:3vw}
+main{max-width:1520px;margin:auto}header,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header{justify-content:space-between}h1{font-size:26px;margin:6px 0}small,a,label{color:#abc3d9}
+section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+iframe,#film,svg{width:100%;aspect-ratio:16/9;height:auto;background:#19293a;border-radius:10px;border:none}
+button{background:#2b4058;color:white;border:0;padding:10px;border-radius:7px;font:inherit;cursor:pointer}
+#play{background:#ffbb55;color:#122132;min-width:90px;font-weight:bold}
+input[type=range]{width:100%;accent-color:#ffbb55;margin:20px 0}
+#teams{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px}#teams div{flex:1;padding:10px;border-left:5px solid #b52c51;background:#1c2a3b}
+#teams div+div{border-color:#458cec}#stats{font-size:18px;margin:16px 0}#status{color:#ffc36b}
+@media(max-width:800px){section{grid-template-columns:1fr}}
+</style>
+<main><small>READING THE COURT　 /　18 JAN 2016　 /　Q1</small>
+<header><h1>Golden State at Cleveland</h1><a href="https://www.youtube.com/watch?v=OC_uQytg8fA&t=313s" target="_blank" rel="noreferrer">Open film at 5:13 ↗</a></header>
+<section><div><div id="film"></div><span id="status">Loading YouTube…</span></div>
+<div><svg viewBox="-2 -2 98 54" aria-label="Full court tracking">
+<g stroke="#fff9e8" stroke-width=".23" fill="none">
+<rect width="94" height="50" fill="#e3bc89"/><circle cx="47" cy="25" r="6"/><path d="M47 0V50"/>
+<g id="end"><path d="M94 3H79.8 A23.75 23.75 0 0 0 79.8 47H94"/>
+<path d="M94 17H75V33H94" fill="#d39c66"/><circle cx="75" cy="25" r="6"/>
+<path d="M90 22V28" stroke="#333" stroke-width=".4"/><circle cx="88.75" cy="25" r=".75" stroke="#bb3914"/></g>
+<use href="#end" transform="translate(94 0) scale(-1 1)"/></g><g id="marks"></g></svg>
+<header><strong id="clock"></strong><small id="count"></small></header></div></section>
+<input type="range" id="seek" min="0" aria-label="Tracking frame">
+<footer><button id="play">Play</button><button id="back">← Frame</button><button id="next">Frame →</button>
+<button id="pass">Mozgov pass</button><button id="start">Start</button>
+<label><input type="checkbox" id="link"> Follow video</label><button id="flip">Mirror left/right</button><button id="side">Mirror near/far</button><button id="love">Curry / Love · 8:31</button></footer>
+<div id="stats"></div><div id="teams"></div>
+<p><button id="minus">−0.1 s</button> <strong id="offset"></strong> <button id="plus">+0.1 s</button>
+<button id="align">Match current video to frame</button></p>
+<small>Approximate anchor · 5:13 video ≈ Q1 8:50.37. Positive offset selects later footage. Pause and align on Irving’s catch. Frame steps are exact for tracking only. Distances are horizontal, in feet.</small></main>
+<script>
+const [players,F]=/*DATA*/, $=id=>document.getElementById(id);
+const anchor=F.findIndex(f=>f.t===0),last=F.length-1;
+let i=anchor,offset=0,video,ready=false,run=false,base,flipX=false,flipY=false;
+const linked=()=>ready && $('link').checked;
+const target=()=>313+offset+F[i].t/1000;
+$('seek').max=last;
+for(const team of ['home','visitor']){
+ const div=document.createElement('div');
+ div.textContent=(team==='home'?'CLE　':'GSW　')+Object.values(players).filter(p=>p[2]===team).map(p=>p[1]+' '+p[0]).join('　');
+ $('teams').append(div);
+}
+function draw(k){
+ i=Math.max(0,Math.min(last,k));const f=F[i],ball=f.xy[-1];
+ const point=([x,y])=>[flipX?94-x:x,flipY?50-y:y];
+ const [x,y]=point(ball);
+ const gap=id=>Math.hypot(ball[0]-f.xy[id][0],ball[1]-f.xy[id][1]).toFixed(2);
+ const trail=F.slice(Math.max(0,i-10),i+1).map(g=>point(g.xy[-1]).join(',')).join(' ');
+ let s='<polyline points="'+trail+'" fill="none" stroke="#f36b0b" stroke-width=".42"/>';
+ for(const [id,[name,num,team]] of Object.entries(players)){
+  const [a,b]=point(f.xy[id]);
+  s+='<g transform="translate('+a+' '+b+')"><title>'+name+' · '+id+'</title><circle r="1.65" stroke="white" stroke-width=".17" fill="'+(team==='home'?'#a21c44':'#155bc1')+'"/><text fill="white" text-anchor="middle" y=".58" font-size="1.7" font-weight="bold">'+num+'</text></g>';
+ }
+ $('marks').innerHTML=s+'<circle cx="'+x+'" cy="'+y+'" r=".85" fill="#ff8100" stroke="#502600" stroke-width=".2"/>';
+ $('seek').value=i;
+ $('clock').textContent='Q1  '+Math.floor(f.clock/60)+':'+(f.clock%60).toFixed(2).padStart(5,'0');
+ $('count').textContent='Frame '+(i+1)+' / '+F.length+' · Window '+f.sources.join(' + ');
+ const curry=f.xy[201939], love=f.xy[201567];
+ const between=Math.hypot(curry[0]-love[0],curry[1]-love[1]);
+ if(f.clock<=517){
+  $('stats').textContent='Ball height '+ball[2].toFixed(2)+' ft　 /　 Ball to Curry '+gap(201939)+' ft　 /　 Ball to Love '+gap(201567)+' ft　 /　 Curry to Love '+between.toFixed(2)+' ft';
+ }else $('stats').textContent='Ball height '+ball[2].toFixed(2)+' ft　 /　 Ball to Mozgov '+gap(202389)+' ft　 /　 Ball to Irving '+gap(202681)+' ft';
+ $('offset').textContent='Video offset '+offset.toFixed(2)+' s';
+}
+function stop(){run=false;if(linked())video.pauseVideo();$('play').textContent='Play'}
+function go(k){stop();draw(k);if(linked())video.seekTo(target(),true)}
+function follow(t){
+ let k=i;
+ while(k<last && F[k+1].t<=t)k++;
+ while(k>0 && F[k].t>t)k--;
+ if(k!==i)draw(k);
+ if(t>=F[last].t)stop();
+}
+function tick(now){
+ if(linked() && video.getPlayerState()===1){
+  $('play').textContent='Pause';follow((video.getCurrentTime()-313-offset)*1000);
+ }else if(run)follow(now-base);
+ else $('play').textContent='Play';
+ requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+ if(run || (linked() && video.getPlayerState()===1))return stop();
+ if(i===last)go(0);
+ if(linked()){video.seekTo(target(),true);video.playVideo()}
+ else{run=true;base=performance.now()-F[i].t;$('play').textContent='Pause'}
+};
+$('link').onchange=()=>go(i);
+$('seek').oninput=e=>go(+e.target.value);
+$('back').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('pass').onclick=()=>go(anchor);$('start').onclick=()=>go(0);
+$('flip').onclick=()=>{flipX=!flipX;draw(i)};
+$('minus').onclick=()=>{offset-=.1;go(i)};$('plus').onclick=()=>{offset+=.1;go(i)};
+$('align').onclick=()=>{
+ if(!ready)return;
+ video.pauseVideo();offset=video.getCurrentTime()-313-F[i].t/1000;
+ $('link').checked=true;go(i);
+};
+$('side').onclick=()=>{flipY=!flipY;draw(i)};
+$('love').onclick=()=>go(F.findIndex(f=>f.clock<=511.41));
+function unavailable(){
+ ready=false;$('link').checked=false;
+ $('status').textContent='Film unavailable here. Open the 5:13 link and play tracking separately.';
+}
+window.onYouTubeIframeAPIReady=()=>{
+ video=new YT.Player('film',{videoId:'OC_uQytg8fA',playerVars:{start:313,playsinline:1},events:{
+ onReady:()=>{ready=true;run=false;$('link').checked=true;$('status').textContent='YouTube · approximate alignment';},
+ onError:unavailable}});
+};
+draw(anchor);requestAnimationFrame(tick);
+setTimeout(()=>{if(!ready)unavailable()},10000);
+</script><script src="https://www.youtube.com/iframe_api"></script>

@@ -90,3 +90,71 @@ a training-only duration. Compare errors on the same passes in feet.
 Keep player and nearest-opponent traces separate, resample by game, and
 preserve failed and ambiguous attempts in the rejection log. This viewer
 does not train a model or label possessions automatically.
+
+## Compare two opponents over the same interval
+
+Refresh the viewer, choose **Wade to Bosh**, and scroll to **Compare
+opponents** below the court. The two pilot landmarks are already set.
+Choose ¼× speed and **Replay A → B**. Try to predict which line the
+dashed minimum follows at reception before looking at the table.
+
+![Bosh gap changes and timing sensitivity](experiments/bosh_closeout.png)
+
+For any other run, select a player and one opponent. Expand the comparison,
+choose another opponent, pause at your first frame, click **Set A here**,
+then advance and click **Set B here**. The plot shows only this interval.
+The dashed line can drop below both fixed traces when a third opponent is
+closer. Click the plot to seek. Markers clear on changing runs. Save a
+frame note to retain the pair of raw timestamps and the timing radius.
+Follow video seeks are approximate, even with exact tracking endpoints.
+
+### Which conclusions survive uncertain timing?
+
+These are retrospective landmarks on a single early-offense play. Start
+at Q2 74.17 remaining and end at 73.58. The raw elapsed time is 600 ms.
+The last frame with Pachulia nearest is 73.82. The next at 73.78 has
+Nowitzki closer by only about 0.02 ft. This is a sample-level ordering,
+not evidence for an exact instant of defensive reassignment.
+
+Move each endpoint independently by up to h frames in either direction.
+There are (2h + 1)² ordered combinations for disjoint windows. Positive
+changes mean a wider horizontal gap. Negative changes mean closing.
+
+| Max shift per endpoint | Nearest gap widened | Nearest change (ft) | Nowitzki change (ft) |
+|---|---:|---:|---:|
+| 0 | 1/1 | +1.04 | −2.29 |
+| 1 frame | 9/9 | +0.48 to +1.60 | −2.62 to −1.97 |
+| 2 frames | 24/25 | −0.15 to +2.16 | −2.97 to −1.67 |
+| 3 frames | 44/49 | −0.65 to +2.67 | −3.32 to −1.40 |
+
+The bottom-right cell shifts both boundaries two frames later. The nearest
+gap goes from 15.26 to 15.11 ft. The conclusion about that minimum reverses,
+while both fixed-pair directions persist across all 49 choices. We have no
+distribution for the true timing error. The counts are neither confidence
+levels nor probabilities. No shot outcome is used in these calculations.
+
+### Why the two movement components add up
+
+For one fixed opponent let q = defender position − receiver position and
+g = ‖q‖. Between adjacent observations use the dimensionless vector
+
+    w = (q₁ + q₀) / (g₁ + g₀)
+    g₁ − g₀ = (q₁ − q₀) · w = Δdefender · w − Δreceiver · w
+
+The middle equality follows from the difference of squared norms. Summing
+the signed terms across the 15 intervals exactly reconstructs the gap
+change before rounding. If both gaps are zero, the split is undefined.
+
+| Pair | Bosh motion (ft) | Opponent motion (ft) | Net (ft) |
+|---|---:|---:|---:|
+| Pachulia | +0.05 | +3.51 | +3.56 |
+| Nowitzki | −0.11 | −2.18 | −2.29 |
+
+The terms are projections in court coordinates. They are not path lengths,
+intent or causal effects. Never splice two different defenders into this
+identity. The browser and Python calculations are checked against the same
+pilot. Reproduce with the private cache from the repository root.
+
+~~~bash
+PYTHONPATH=src .venv/bin/python research/experiments/closeout.py
+~~~

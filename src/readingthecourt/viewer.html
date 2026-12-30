@@ -29,6 +29,15 @@ main:has(#filmBox:not([hidden])) aside{grid-column:1/-1}
 main:has(#filmBox:not([hidden])) #metrics{grid-template-columns:repeat(6,1fr)}
 }
 @media(max-width:900px){section,#filmBox:not([hidden]){grid-template-columns:1fr}main{padding:10px}#clip{max-width:235px}}
+
+#study summary{font-size:15px;color:#73e3c8}#study h2{font-size:18px}
+.compareLayout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,1fr);gap:22px;align-items:center}
+#compareChart{display:block;width:100%;fill:#b3c4d3;cursor:crosshair;font-size:13px}
+#study table{width:100%;border-collapse:collapse;text-align:right}
+#study th,#study td{padding:6px 3px;border-bottom:1px solid #384954}
+#study th:first-child,#study td:first-child{text-align:left}
+#study #hint{color:#ffce86}
+@media(max-width:800px){.compareLayout{display:block}}
 </style>
 <main>
 <header><h1>Reading<i>The</i>Court　<small>FILM ROOM</small></h1>
@@ -67,6 +76,32 @@ main:has(#filmBox:not([hidden])) #metrics{grid-template-columns:repeat(6,1fr)}
 <svg id="graph" viewBox="0 0 360 120" preserveAspectRatio="none"></svg>
 <header><small id="span"></small><small id="reading"></small></header>
 <p><small>Click graph to seek. Motion uses preceding timestamps. Acceleration is a sensitive estimate. Proximity does not establish control.</small></p></aside></section>
+<details id="study" class="strip">
+<summary>Compare opponents · mark two frames to test a change in space</summary>
+<div class="line">
+ <h2 id="studyTitle"></h2>
+ <label>Second opponent<select id="second"></select></label>
+ <label>Shift each endpoint<select id="radius">
+  <option value="1">±1 frame</option><option value="2" selected>±2 frames</option><option value="3">±3 frames</option>
+ </select></label>
+</div>
+<footer>
+ <button id="setA">Set A here</button><button id="jumpA">Go to A</button>
+ <button id="setB">Set B here</button><button id="jumpB">Go to B</button>
+ <button id="review">Replay A → B</button><small id="duration"></small>
+</footer>
+<p id="hint" role="status"></p>
+<div id="comparison" hidden>
+ <div class="compareLayout">
+  <div><svg id="compareChart" viewBox="0 0 560 225" aria-label="Horizontal distance to each opponent between A and B in feet"></svg></div>
+  <div><table><thead><tr><th>Gap (ft)</th><th>A</th><th>B</th><th>Change</th></tr></thead>
+   <tbody id="gapRows"></tbody></table>
+   <p id="changeovers"></p><small id="parts"></small><p id="sensitivity"></p>
+  </div>
+ </div>
+ <small>Click the plot to step to a frame. The dashed line is the minimum across all five opponents. Movement components are geometric, not defensive credit. A change in nearest identity does not establish a defensive switch. Timing variations are sensitivity checks, not independent trials.</small>
+</div>
+</details>
 <details class="strip"><summary>Frame evidence &amp; local annotations</summary>
 <p id="evidence"></p><textarea id="note" placeholder="Observation, estimate or hypothesis? Include uncertainty." rows="2"></textarea>
 <button id="save">Save frame note locally</button> <button id="export">Export notes</button> <small id="saved"></small>
@@ -99,7 +134,7 @@ function closest(f,k){return other(k).reduce((a,b)=>dist(f.xyz[k],f.xyz[b])<dist
 function chooseOpponent(pid){
  const available=other(selected());
  options('opp',available.map(j=>[j,label(j)]),pid && available.includes(ids.indexOf(pid))?ids.indexOf(pid):closest(F[i],selected()));
- graph();draw(i);
+ chooseSecond();graph();draw(i);
 }
 function setPeriods(period){
  options('period',[...new Set(game.runs.map(r=>r.period))].map(p=>[p,p>4?'OT '+(p-4):'Q'+p]),period);
@@ -121,7 +156,7 @@ async function loadGame(id,period,windowId,time,pid,oid){
  $('quality').textContent=s.game+' · '+s.windows+' windows · '+s.empty+' empty · '+s.conflicts+' conflicting timestamps excluded · '+s.flagged+' flagged frames excluded · '+s.gaps+' gaps over 60 ms. Runs can span several possessions.';
  await loadRun(time,pid,oid);
 }
-async function loadRun(time,pid,oid){
+async function loadRun(time,pid,oid,preserve=false){
  pause();const token=++generation;
  const k=+$('clip').value;
  const data=await get('/game/'+game.stats.game+'/'+k+'/'+$('stride').value);
@@ -136,8 +171,120 @@ async function loadRun(time,pid,oid){
   if(ready)video.pauseVideo();$('filmBox').hidden=true;$('film').textContent='Compare film';}
  options('player',indexList().map(j=>[j,label(j)]),ids.indexOf(pid));
  $('legend').textContent='Red · '+game.stats.title.split(' @ ')[1]+'　 Blue · '+game.stats.title.split(' @ ')[0];
+ if(!preserve){
+  A=B=null;
+  $('second').replaceChildren();
+  const bosh=game.stats.game==='0021500491' && time===1451698099203 && pid===2547;
+  if(bosh){A=i;B=F.findIndex(f=>f.ms===1451698099803);if(B<0)B=null}
+  $('study').open=bosh;
+ }
  chooseOpponent(oid);go(i);showNotes();
 }
+// Retrospective only. Endpoints and graph use frame indices within one run.
+let A=null,B=null,reviewEnd=null;
+function chooseSecond(){
+ const candidates=other(selected()).filter(k=>k!==opponent());
+ const old=+$('second').value;
+ const b=F[B??i],near=closest(b,selected());
+ const pref=candidates.includes(old)?old:candidates.includes(near)?near:
+  candidates.sort((a,c)=>dist(b.xyz[a],b.xyz[selected()])-dist(b.xyz[c],b.xyz[selected()]))[0];
+ options('second',candidates.map(k=>[k,label(k)]),pref);
+ compare();
+}
+function updateMarker(){
+ if(A===null || B===null || B<=A)return;
+ const x=43+501*(F[i].t-F[A].t)/(F[B].t-F[A].t);
+ $('timeLine').setAttribute('d',i<A||i>B?'':'M'+x+' 18V189');
+}
+function splitGap(player,defender){
+ // Difference of squared distances divided by the sum of distances.
+ let offense=0,defense=0;
+ for(let n=A+1;n<=B;n++){
+  const before=F[n-1].xyz,after=F[n].xyz;
+  const sum=dist(before[player],before[defender])+dist(after[player],after[defender]);
+  if(sum===0)return null;
+  for(const axis of [0,1]){
+   const weight=(before[defender][axis]-before[player][axis]+after[defender][axis]-after[player][axis])/sum;
+   offense-=(after[player][axis]-before[player][axis])*weight;
+   defense+=(after[defender][axis]-before[defender][axis])*weight;
+  }
+ }
+ return [offense,defense];
+}
+function compare(){
+ const j=opponent(),k=+$('second').value,p=selected();
+ const valid=A!==null && B!==null && A<B;
+ $('studyTitle').textContent=name(p)+' · opponent distances';
+ $('jumpA').disabled=A===null;$('jumpB').disabled=B===null;
+ $('jumpA').textContent=A===null?'Go to A':'A · '+clock(F[A].clock);
+ $('jumpB').textContent=B===null?'Go to B':'B · '+clock(F[B].clock);
+ $('review').disabled=!valid;
+ $('comparison').hidden=!valid;
+ $('duration').textContent=valid?((F[B].t-F[A].t)/1000).toFixed(3)+' s':'';
+ $('hint').textContent=valid?'':A===null?'Seek to a start frame, then choose Set A here.':B===null?'Move forward and set B.':'B must be later than A.';
+ if(!valid)return;
+ const h=Number($('radius').value);
+ const margin=A>=h && B+h<F.length && B-A>2*h?h:0;
+ const values=[],nearestIDs=[];
+ for(let n=A-margin;n<=B+margin;n++){
+  const f=F[n],near=closest(f,p);
+  nearestIDs[n]=near;
+  values[n]=[j,k,near].map(d=>dist(f.xyz[p],f.xyz[d]));
+ }
+ const changes=[];
+ for(let n=A+1;n<=B;n++){
+  if(nearestIDs[n]!==nearestIDs[n-1])changes.push(name(nearestIDs[n-1])+' → '+name(nearestIDs[n])+' at '+clock(F[n].clock));
+ }
+ $('changeovers').textContent=changes.length?'Nearest changed: '+changes.slice(0,3).join(' · ')+(changes.length>3?' · '+(changes.length-3)+' more':''):'Nearest throughout: '+name(nearestIDs[A]);
+ const colors=['#73e3c8','#ffba7a','#f7faff'];
+ const signed=v=>(v>0?'+':'')+fmt(v);
+ $('parts').textContent=[j,k].map(d=>{
+  const contributions=splitGap(p,d);
+  return contributions?name(d)+' gap: '+signed(contributions[0])+' ft from '+name(p)+' motion, '+signed(contributions[1])+' ft from '+name(d)+' motion.':'Undefined direction.';
+ }).join(' ');
+ $('gapRows').replaceChildren();
+ [name(j),name(k),'Nearest'].forEach((title,c)=>{
+  const row=document.createElement('tr');
+  for(const text of [title,fmt(values[A][c]),fmt(values[B][c]),signed(values[B][c]-values[A][c])]){
+   const td=document.createElement('td');td.textContent=text;row.append(td);
+  }
+  row.style.color=colors[c];$('gapRows').append(row);
+ });
+ if(margin){
+  const deltas=[];
+  for(let a=A-h;a<=A+h;a++)for(let b=B-h;b<=B+h;b++)deltas.push(values[b][2]-values[a][2]);
+  $('sensitivity').textContent='Nearest gap widened in '+deltas.filter(x=>x>0).length+' of '+deltas.length+' timing pairs. Range: '+signed(Math.min(...deltas))+' to '+signed(Math.max(...deltas))+' ft.';
+ }else $('sensitivity').textContent='Allow more frames before A, after B or between the two marks for this timing check.';
+ const inside=values.slice(A,B+1).flat();
+ const low=Math.max(0,Math.floor(Math.min(...inside))-1),high=Math.ceil(Math.max(...inside))+1;
+ const x=n=>43+501*(F[n].t-F[A].t)/(F[B].t-F[A].t);
+ const y=v=>189-171*(v-low)/(high-low);
+ let svg='';
+ for(const tick of [low,(low+high)/2,high]){
+  svg+='<path stroke="#425366" d="M43 '+y(tick)+' H544"/><text x="36" text-anchor="end" y="'+(y(tick)+4)+'">'+tick+'</text>';
+ }
+ for(const c of [0,1,2]){
+  let points='';
+  for(let n=A;n<=B;n++)points+=x(n)+','+y(values[n][c])+' ';
+  svg+='<polyline fill="none" points="'+points+'" stroke="'+colors[c]+'" '+(c===2?'stroke-width="2" stroke-dasharray="4 5"':'stroke-width="4.5"')+'/>';
+ }
+ $('compareChart').innerHTML=svg+'<text x="43" y="213">A · '+clock(F[A].clock)+'</text><text x="544" y="213" text-anchor="end">B · '+clock(F[B].clock)+'</text><path id="timeLine" stroke="#ff6091" stroke-width="2"/>';
+ updateMarker();
+}
+$('setA').onclick=()=>{pause();A=i;compare()};
+$('setB').onclick=()=>{pause();B=i;compare()};
+$('jumpA').onclick=()=>go(A);
+$('jumpB').onclick=()=>go(B);
+$('review').onclick=()=>{go(A);reviewEnd=B;$('play').click()};
+$('radius').onchange=$('second').onchange=compare;
+$('compareChart').onclick=e=>{
+ const r=$('compareChart').getBoundingClientRect();
+ const fraction=Math.max(0,Math.min(1,((e.clientX-r.left)*560/r.width-43)/501));
+ const t=F[A].t+fraction*(F[B].t-F[A].t);
+ let n=A;while(n<B && F[n+1].t-t<t-F[n].t)n++;
+ go(n);
+};
+
 function graph(){
  const k=selected(),j=opponent(),metric=$('metric').selectedIndex;
  series=F.map(f=>{
@@ -183,16 +330,19 @@ function draw(n){
  $('seek').value=i;
  $('metrics').innerHTML=[['Pair gap · ft',dist(p,q)],['Player speed · ft/s',f.v?Math.hypot(...f.v[k]):null],['Ball height · ft',ball[2]],['Ball speed · ft/s',f.ballSpeed],['Ball to player · ft',dist(ball,p)],['Ball to opponent · ft',dist(ball,q)]].map(([title,v])=>'<div><small>'+title+'</small><strong>'+fmt(v)+'</strong></div>').join('');
  $('nearest').textContent='Nearest opponent: '+name(near)+' · '+fmt(dist(p,f.xyz[near]))+' ft';
+ updateMarker();
  $('cursor').setAttribute('d','M'+gX(f)+' 0v113');
  $('reading').textContent='Current '+fmt(series[i]);
  $('evidence').textContent='Raw ms '+f.ms+' · source windows '+f.sources.join(', ')+' · '+name(k)+' ('+fmt(p[0])+', '+fmt(p[1])+') ft · '+name(j)+' ('+fmt(q[0])+', '+fmt(q[1])+') ft';
  $('message').textContent=i===F.length-1?'End of continuous tracking. Select another interval to continue.':'Space plays or pauses · ← → step one observation · Home rewinds';
 }
 function pause(){
+ reviewEnd=null;
  active=false;if(sync())video.pauseVideo();$('play').textContent='Play';
 }
 function go(k){pause();draw(k);if(sync())video.seekTo(target(),true)}
 function follow(t){
+ if(reviewEnd!==null && t>=F[reviewEnd].t){go(reviewEnd);return}
  let n=i;
  while(n<F.length-1 && F[n+1].t<=t)n++;
  while(n>0 && F[n].t>t)n--;
@@ -216,9 +366,10 @@ $('play').onclick=()=>{
 $('game').onchange=()=>loadGame($('game').value);
 $('period').onchange=()=>{setClips();loadRun()};
 $('clip').onchange=()=>loadRun();
-$('stride').onchange=()=>loadRun(F[i].ms,ids[selected()],ids[opponent()]);
+$('stride').onchange=()=>loadRun(F[i].ms,ids[selected()],ids[opponent()],true);
 $('player').onchange=()=>chooseOpponent();
-$('opp').onchange=$('metric').onchange=()=>{graph();draw(i)};
+$('opp').onchange=()=>{chooseSecond();graph();draw(i)};
+$('metric').onchange=()=>{graph();draw(i)};
 $('marks').onclick=e=>{
  const g=e.target.closest('g[data-k]');if(g){$('player').value=g.dataset.k;chooseOpponent()}
 };
@@ -245,13 +396,27 @@ function showNotes(){
  $('notes').replaceChildren();
  for(const n of notes().filter(x=>x.game===game.stats.game && x.run===run.ms)){
   const b=document.createElement('button');b.textContent=clock(n.clock)+' · '+n.text;
-  b.onclick=()=>go(F.findIndex(f=>f.ms===n.ms));$('notes').append(b);
+  b.onclick=()=>{
+   go(F.findIndex(f=>f.ms===n.ms));
+   $('player').value=ids.indexOf(n.player);chooseOpponent(n.opponent);
+   if(n.study){
+    const a=F.findIndex(f=>f.ms===n.study.a),b=F.findIndex(f=>f.ms===n.study.b);
+    if(a>=0 && b>a){
+     A=a;B=b;$('radius').value=n.study.radius;
+     $('second').value=ids.indexOf(n.study.second);
+     $('study').open=true;compare();
+    }
+   }
+  };$('notes').append(b);
  }
 }
 $('save').onclick=()=>{
  const text=$('note').value.trim();if(!text)return;
  const n={game:game.stats.game,period:run.period,run:run.ms,ms:F[i].ms,clock:F[i].clock,
   player:ids[selected()],opponent:ids[opponent()],windows:F[i].sources,text};
+ if(A!==null && B!==null && A<B){
+  n.study={a:F[A].ms,b:F[B].ms,second:ids[+$('second').value],radius:+$('radius').value};
+ }
  localStorage.setItem(notesKey,JSON.stringify([...notes(),n]));
  $('note').value='';$('saved').textContent='Saved in this browser';showNotes();
 };

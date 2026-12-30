@@ -201,3 +201,24 @@ first settled direct pass before expanding the modeling scope.
 
 User reported the display looked good. Final HTTP/simulated-DOM checks
 passed on all four bookmarks. No frame-level alignment claim follows.
+
+### 2026-12-29 — Does the direction of a closeout depend on timing?
+
+Used the verified local Dallas–Miami cache (0021500491, source 207,
+Q2 74.17 to 73.58 game seconds, 600 ms elapsed). Reproduced with
+research/experiments/closeout.py. Added a two-opponent interval plot,
+replay, per-player motion components and endpoint shifts to Film Room.
+Saved notes now retain valid interval markers, second ID and shift radius.
+
+At the pilot endpoints the minimum rose 1.04 ft. Shifting each endpoint
+independently up to 1, 2 and 3 frames gave 9/9, 24/25 and 44/49 increases.
+The fixed Nowitzki gap shrank for all 49 choices. Its nominal change was
+−2.29 ft, including −2.18 from Nowitzki and −0.11 from Bosh by interval
+projection. These are descriptive, correlated perturbations of one play.
+The 0.02 ft ordering at 73.78 seconds is especially sensitive to position
+error. No assignment or contest inferred. See [walkthrough](film_room.md).
+
+23 pytest checks passed, plus the Node simulated-DOM test against the
+live server. Inspected the generated chart. New browser controls have not
+been visually checked. Next compare with a film-marked settled pass and
+test spatial sensitivity before interpreting any near tie.

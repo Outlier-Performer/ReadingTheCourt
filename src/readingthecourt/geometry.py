@@ -63,3 +63,28 @@ def lane_clearance(start, end, defender):
     projection = np.sum(displacement(start, defender) * along, axis=-1)
     length = np.clip(projection, 0, speed(line))
     return distance(defender, start + along * np.expand_dims(length, -1))
+
+
+def gap_contributions(receiver, defender):
+    """Signed feet per interval from two (T,2) paths. Positive widens the gap.
+
+    Project each step onto the sum of endpoint relative vectors divided
+    by the sum of their lengths. This splits the observed distance change
+    exactly, with no constant sampling assumption. No causal attribution.
+    """
+    r, d = np.asarray(receiver, float), np.asarray(defender, float)
+    if r.shape != d.shape or r.ndim != 2 or r.shape[1] != 2 or len(r) < 2:
+        raise ValueError(
+            "Expected two matching (time, 2) paths with at least two frames"
+        )
+    if not np.isfinite(r).all() or not np.isfinite(d).all():
+        raise ValueError("Positions must be finite")
+    q = d - r
+    g = speed(q)
+    denom = g[1:] + g[:-1]
+    if np.any(denom == 0):
+        raise ValueError("No separation direction at either endpoint")
+    weight = (q[1:] + q[:-1]) / denom[:, None]
+    return np.sum(-np.diff(r, axis=0) * weight, axis=1), np.sum(
+        np.diff(d, axis=0) * weight, axis=1
+    )

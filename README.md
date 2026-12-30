@@ -23,3 +23,37 @@ Use the actual extracted path. The script checks known sample invariants and wri
 - Secondary check: run python check_acb.py with paths to the compressed JSONL and dynamic events JSON from [game 114243](https://github.com/SkillCorner/opendata-basketball/tree/main/data/matches/114243). Download actual LFS media. Credit SkillCorner, copyright 2026. No source data redistributed.
 
 This is a private working snapshot. Choose a code license and review data rights before public release.
+
+## Local multi-game Film Room
+
+From the project root with the private replay cache already built, run
+`.venv/bin/python film_room.py` and open [the viewer](http://127.0.0.1:8733/).
+See the [walkthrough and math](research/film_room.md), [game audit](research/archive_audit.md)
+and [research log](research/research_log.md). Keep all raw inputs and
+generated tracking caches in ignored `data/`. No additional Python packages
+are required beyond the starter requirements and pytest for development.
+
+For a clean local rebuild on macOS, first place the permitted Dallas archive
+in `data/raw/01.01.2016.DAL.at.MIA.7z`. The optional downloader reads the
+pinned public inventory, checks each Warriors archive against its Git blob ID,
+and reuses matching archives. Run it only for data you may access. The
+audit uses a tar binary with 7z support (macOS bsdtar worked locally).
+Stop the viewer before rebuilding its cache.
+
+~~~bash
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+mkdir -p data/raw
+python research/experiments/warriors.py > data/verified-warriors.tmp && mv data/verified-warriors.tmp data/verified-warriors.txt
+PYTHONPATH=src python -m readingthecourt.audit_games
+python -m pytest -q
+PYTHONPATH=src python research/experiments/check_pilots.py
+python film_room.py
+~~~
+
+In a second terminal, optional `node tests/viewer_smoke.cjs` (Node 18+)
+checks the local HTTP responses and controls with a simulated DOM.
+Run `python research/experiments/inventory.py` only to regenerate the
+tracked audit table from a complete local catalog. Private-cache tests
+skip when their inputs are unavailable. No video is downloaded by the
+rebuild. The Cleveland comparison uses an optional YouTube embed.

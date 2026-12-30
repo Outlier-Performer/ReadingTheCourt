@@ -175,3 +175,29 @@ and clock jump threshold 0.2 s are provisional. Original bytes remain
 available for review. In-memory parser retains conflict versions.
 Synthetic fixtures check identifiers, reordered entities, irregular
 derivatives, repeats, conflicts, gaps, substitutions and geometry.
+
+### Film Room and replicated measurements
+
+Added the read-only loopback viewer on 8733, selectable players, fixed and
+nearest opponent gaps, motion estimates, trails, local notes, four named
+landmarks and optional Cleveland film comparison. The earlier experimental
+servers are unchanged. No broadcast media stored. [Walkthrough](film_room.md)
+and [film candidates](film_sources.md) explain defaults and limitations.
+
+Local checks recovered the 282 Miami timestamps and nominal Wade pass
+24.076 ft/s (22.135–26.453 under independent ±1 frame endpoints). The
+nearest opponent changed from Pachulia to Nowitzki while Nowitzki closed
+2.29 ft. The Cleveland ball retreat was 6.48 longitudinal ft, with contact
+still uncertain. The last 100 Indiana observations end with the ball at
+17.82 ft. Curry's short-interval acceleration p95 varied from 21.87 to
+15.10 ft/s² over 1 vs 5 frame steps. The interval is a display choice.
+No player limit, intent, pressure attribution or outcome inferred.
+
+17 pytest checks passed locally including all indexed runs. Node exercised
+the live HTTP routes and controls with a simulated DOM. Browser access host
+unavailable, so visual layout and film synchronization still require review.
+Next verify two local film landmarks, discuss eligibility and label the
+first settled direct pass before expanding the modeling scope.
+
+User reported the display looked good. Final HTTP/simulated-DOM checks
+passed on all four bookmarks. No frame-level alignment claim follows.

@@ -1,0 +1,292 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReadingTheCourt • Film room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a24;color:#ecf2f5;font:14px/1.4 system-ui;font-variant-numeric:tabular-nums}
+main{max-width:1500px;margin:auto;padding:18px 3vw}header,nav,footer,.line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.line{justify-content:space-between}h1{font-size:21px;letter-spacing:-.6px;margin:0}h1 i{font-style:normal;color:#70dac4}
+small,label,summary{font-size:12px;color:#b3c4d3}a{color:#70dac4}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #425366;border-radius:7px;background:#1c2c3e;padding:7px 10px;max-width:100%}
+select,button,summary{cursor:pointer}button:hover,button:focus,select:hover{border-color:#70dac4}button:disabled{opacity:.5}
+#play{background:#70dac4;color:#082c2b;font-weight:bold;min-width:74px}nav{margin:16px 0}
+label select{display:block;margin-top:4px;color:white;font-size:14px}
+#clip{max-width:310px}section{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(285px,1fr);gap:18px}
+aside,article,.strip{background:#182735;border:1px solid #273b4c;padding:14px;border-radius:14px}
+#court{display:block;width:100%;max-height:52vh;margin:10px 0}#clock{font-size:23px;font-weight:bold}
+#seek{width:100%;padding:0;accent-color:#70dac4;margin:10px 0}#metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#metrics div{padding:9px;background:#10202e;border-radius:8px}strong{font-size:20px;display:block}
+#graph{width:100%;height:120px;cursor:crosshair;display:block}aside label{display:block;margin:5px 0}
+aside select{width:100%}details{margin:12px 0}#filmBox{margin-bottom:12px}iframe,#yt{width:100%;height:auto;aspect-ratio:16/9;border:0}
+#filmBox:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#filmBox p{margin:6px 0}textarea{width:100%;margin:10px 0}#error{color:#ffb294}
+#marks g{cursor:pointer}#message{color:#ffce86}input[type=checkbox]{accent-color:#70dac4}
+@media(min-width:1050px){
+main:has(#filmBox:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:10px}
+main:has(#filmBox:not([hidden]))> *{grid-column:1/-1}
+main:has(#filmBox:not([hidden])) section{display:contents}
+main:has(#filmBox:not([hidden])) #filmBox{display:block;grid-column:1}
+main:has(#filmBox:not([hidden])) article{grid-column:2}
+main:has(#filmBox:not([hidden])) aside{grid-column:1/-1}
+main:has(#filmBox:not([hidden])) #metrics{grid-template-columns:repeat(6,1fr)}
+}
+@media(max-width:900px){section,#filmBox:not([hidden]){grid-template-columns:1fr}main{padding:10px}#clip{max-width:235px}}
+</style>
+<main>
+<header><h1>Reading<i>The</i>Court　<small>FILM ROOM</small></h1>
+<div><button id="cle">Curry & Love</button> <button id="mia">Wade to Bosh</button> <button id="moz">Mozgov to Irving</button> <button id="ind">Curry at the horn</button></div></header>
+<nav><label>Game<select id="game"></select></label><label>Period<select id="period"></select></label>
+<label>Continuous tracking · windows<select id="clip"></select></label>
+<label>Velocity interval<select id="stride"><option value="1">1 frame</option><option value="3">3 frames</option><option selected value="5">5 frames</option></select></label>
+<button id="film">Compare film</button></nav>
+<div id="error" role="alert"></div>
+<div id="filmBox" hidden class="strip"><div id="yt"></div><div>
+<b>Golden State at Cleveland · Q1</b><p>Approximate local anchor: 5:13 ≈ 8:50.37. Align on the catch and check the later retreat. Video seeking is approximate.</p>
+<label><input type="checkbox" id="sync"> Follow video</label>
+<button id="minus">−0.1 s</button> <button id="plus">+0.1 s</button> <span id="offset">0.0 s</span>
+<p><button id="match">Match current video to frame</button> <a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=OC_uQytg8fA&t=313s">Open 5:13 ↗</a></p><small id="videoStatus"></small></div></div>
+<section><article>
+<header><div><span id="clock"></span>　<small id="shot"></small></div><small id="pos"></small></header>
+<svg id="court" viewBox="-3 -3 100 56" aria-label="Tracking court in feet">
+<g stroke="#fff9ea" stroke-width=".2" fill="#dfb880">
+<rect width="94" height="50"/><circle cx="47" cy="25" r="6"/><path d="M47 0V50"/>
+<g id="end" fill="none"><path d="M94 3H79.8 A23.75 23.75 0 0 0 79.8 47H94"/>
+<path d="M94 17H75V33H94" fill="#c19260"/><circle cx="75" cy="25" r="6"/>
+<path d="M88.75 21A4 4 0 0 0 88.75 29"/><path d="M90 22V28" stroke="#503620" stroke-width=".45"/><circle cx="88.75" cy="25" r=".75" stroke="#ba311b" stroke-width=".25"/></g>
+<use href="#end" transform="translate(94 0) scale(-1 1)"/></g>
+<defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5Z" fill="#163d43"/></marker></defs>
+<g id="marks"></g></svg>
+<header><small id="legend"></small><small>Gold · selected　 White ring · opponent</small></header>
+<input id="seek" aria-label="Frame" type="range" min="0" value="0">
+<footer><button id="play">Play</button><button id="home">Start</button><button id="prev">←</button><button id="next">→</button>
+<select id="rate" aria-label="Speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option></select>
+<button id="mx">Mirror ↔</button><button id="my">Mirror ↕</button></footer>
+<p><small>Click a jersey to select. Trails cover 0.6 s. Arrow shows 0.3 s at estimated velocity. Dashed line connects the selected pair.</small></p>
+<small id="message"></small></article>
+<aside><label>Player<select id="player"></select></label><label>Opponent · fixed identity<select id="opp"></select></label>
+<div id="metrics"></div><small id="nearest"></small>
+<p><select id="metric" aria-label="Graph"><option>Pair distance · ft</option><option>Nearest opponent · ft</option><option>Player speed · ft/s</option><option>Ball height · ft</option><option>Player acceleration magnitude · ft/s²</option><option>Ball speed · ft/s</option><option>Player to ball · ft</option></select></p>
+<svg id="graph" viewBox="0 0 360 120" preserveAspectRatio="none"></svg>
+<header><small id="span"></small><small id="reading"></small></header>
+<p><small>Click graph to seek. Motion uses preceding timestamps. Acceleration is a sensitive estimate. Proximity does not establish control.</small></p></aside></section>
+<details class="strip"><summary>Frame evidence &amp; local annotations</summary>
+<p id="evidence"></p><textarea id="note" placeholder="Observation, estimate or hypothesis? Include uncertainty." rows="2"></textarea>
+<button id="save">Save frame note locally</button> <button id="export">Export notes</button> <small id="saved"></small>
+<div id="notes"></div></details>
+<small id="quality"></small></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
+function clock(t){const cs=Math.round(t*100);return Math.floor(cs/6000)+':'+(cs%6000/100).toFixed(2).padStart(5,'0')}
+function options(id,pairs,value){
+ $(id).replaceChildren(...pairs.map(([v,label])=>new Option(label,v)));
+ if(pairs.some(([v])=>String(v)===String(value)))$(id).value=value;
+}
+async function get(url){
+ const r=await fetch(url);if(!r.ok)throw Error('Could not read '+url);return r.json();
+}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+let game,run,ids,F=[],i=0,active=false,base,flipX=false,flipY=false,series=[],generation=0;
+let video,ready=false,delta=0,anchor=null;
+const sync=()=>ready && anchor!==null && $('sync').checked && !$('filmBox').hidden;
+const target=()=>313+delta+(F[i].ms-anchor)/1000;
+const name=k=>game.roster[ids[k]]?.[0]??String(ids[k]);
+const team=k=>game.roster[ids[k]]?.[2];
+const label=k=>team(k)+' · '+name(k)+' #'+(game.roster[ids[k]]?.[1]??'?')+' · '+ids[k];
+const indexList=()=>ids.map((_,k)=>k).slice(1);
+const selected=()=>+$('player').value, opponent=()=>+$('opp').value;
+const other=k=>indexList().filter(j=>team(j)!==team(k));
+function closest(f,k){return other(k).reduce((a,b)=>dist(f.xyz[k],f.xyz[b])<dist(f.xyz[k],f.xyz[a])?b:a)}
+function chooseOpponent(pid){
+ const available=other(selected());
+ options('opp',available.map(j=>[j,label(j)]),pid && available.includes(ids.indexOf(pid))?ids.indexOf(pid):closest(F[i],selected()));
+ graph();draw(i);
+}
+function setPeriods(period){
+ options('period',[...new Set(game.runs.map(r=>r.period))].map(p=>[p,p>4?'OT '+(p-4):'Q'+p]),period);
+ setClips();
+}
+function setClips(){
+ options('clip',game.runs.flatMap((r,k)=>r.period===+$('period').value?[[k,
+  clock(r.start)+' – '+clock(r.end)+' · '+r.size+' frames · '+r.windows.join(', ')]]:[]));
+}
+async function loadGame(id,period,windowId,time,pid,oid){
+ pause();const token=++generation;
+ const data=await get('/game/'+id);if(token!==generation)return;
+ game=data;$('game').value=id;setPeriods(period);
+ if(windowId){
+  const k=game.runs.findIndex(r=>r.period===period && r.windows.includes(windowId) && r.ms<=time && time<=r.ms+41*r.size);
+  if(k<0)throw Error('Reference interval unavailable');$('clip').value=k;
+ }
+ const s=game.stats;
+ $('quality').textContent=s.game+' · '+s.windows+' windows · '+s.empty+' empty · '+s.conflicts+' conflicting timestamps excluded · '+s.flagged+' flagged frames excluded · '+s.gaps+' gaps over 60 ms. Runs can span several possessions.';
+ await loadRun(time,pid,oid);
+}
+async function loadRun(time,pid,oid){
+ pause();const token=++generation;
+ const k=+$('clip').value;
+ const data=await get('/game/'+game.stats.game+'/'+k+'/'+$('stride').value);
+ if(token!==generation)return;
+ run=game.runs[k];ids=data.ids;F=data.frames;
+ i=Math.max(0,F.findIndex(f=>f.ms>=time));
+ $('seek').max=F.length-1;
+ const cle=game.stats.game==='0021500622' && run.windows.includes('17') && run.period===1;
+ anchor=cle?1453165691013:null; $("rate").disabled=sync();
+ $('film').disabled=!cle;
+ if(!cle){
+  if(ready)video.pauseVideo();$('filmBox').hidden=true;$('film').textContent='Compare film';}
+ options('player',indexList().map(j=>[j,label(j)]),ids.indexOf(pid));
+ $('legend').textContent='Red · '+game.stats.title.split(' @ ')[1]+'　 Blue · '+game.stats.title.split(' @ ')[0];
+ chooseOpponent(oid);go(i);showNotes();
+}
+function graph(){
+ const k=selected(),j=opponent(),metric=$('metric').selectedIndex;
+ series=F.map(f=>{
+  switch(metric){
+   case 0:return dist(f.xyz[k],f.xyz[j]);
+   case 1:return dist(f.xyz[k],f.xyz[closest(f,k)]);
+   case 2:return f.v?Math.hypot(...f.v[k]):null;
+   case 3:return f.xyz[0][2];
+   case 4:return f.acc?.[k];
+   case 5:return f.ballSpeed;
+   case 6:return dist(f.xyz[0],f.xyz[k]);
+  }
+ });
+ const high=Math.max(1,Math.ceil(Math.max(...series.filter(Number.isFinite))));
+ const points=F.map((f,n)=>Number.isFinite(series[n])?gX(f)+','+(105-93*series[n]/high):'').join(' ');
+ $('graph').innerHTML='<path d="M0 12H360 M0 59H360 M0 105H360" stroke="#415262"/><polyline points="'+points+'" stroke="#70dac4" fill="none" stroke-width="1.8"/><path id="cursor" stroke="#ffc46e" stroke-width="2"/>';
+ $('span').textContent='0–'+high+' · '+fmt(F.at(-1).t/1000,1)+' s';
+}
+function gX(f){return 359*f.t/Math.max(1,F.at(-1).t)}
+function point([x,y]){return [flipX?94-x:x,flipY?50-y:y]}
+function draw(n){
+ if(!F.length)return;
+ i=Math.min(F.length-1,Math.max(0,n));
+ const f=F[i],k=selected(),j=opponent(),near=closest(f,k),p=f.xyz[k],q=f.xyz[j],ball=f.xyz[0];
+ let a=i;while(a>0 && f.t-F[a-1].t<=600)a--;
+ let html='';
+ for(const [idx,color] of [[k,'#124948'],[j,'#fff'],[0,'#ff7200']]){
+  const points=F.slice(a,i+1).map(r=>point(r.xyz[idx]).join(',')).join(' ');
+  html+='<polyline points="'+points+'" stroke="'+color+'" stroke-width=".48" fill="none"/>';
+ }
+ html+='<path d="M'+point(p)+' L'+point(q)+'" stroke="#182f42" stroke-width=".32" stroke-dasharray=".8 .6"/>';
+ if(f.v)html+='<path d="M'+point(p)+' L'+point([p[0]+.3*f.v[k][0],p[1]+.3*f.v[k][1]])+'" stroke="#163d43" stroke-width=".4" marker-end="url(#arrow)"/>';
+ for(const b of indexList()){
+  const num=String(game.roster[ids[b]]?.[1]??'?').replace(/[^0-9?]/g,'');
+  const color=team(b)===game.stats.title.split(' @ ')[1]?'#ac254c':'#165bb6';
+  html+='<g data-k="'+b+'" transform="translate('+point(f.xyz[b])+')"><circle r="1.78" fill="'+color+'" stroke="'+(b===k?'#ffe469':'white')+'" stroke-width="'+(b===k||b===j?.52:.12)+'"/><text y=".6" font-size="1.8" font-weight="bold" fill="white" text-anchor="middle">'+num+'</text></g>';
+ }
+ html+='<circle cx="'+point(ball)[0]+'" cy="'+point(ball)[1]+'" r=".85" fill="#ff8100" stroke="#47220a" stroke-width=".2" pointer-events="none"/>';
+ $('marks').innerHTML=html;
+ $('clock').textContent=$('period').selectedOptions[0].text+'  '+clock(f.clock);
+ $('shot').textContent='Shot (raw) '+fmt(f.shot);
+ $('pos').textContent='Frame '+(i+1)+' / '+F.length+' · '+fmt(f.t/1000,3)+' s';
+ $('seek').value=i;
+ $('metrics').innerHTML=[['Pair gap · ft',dist(p,q)],['Player speed · ft/s',f.v?Math.hypot(...f.v[k]):null],['Ball height · ft',ball[2]],['Ball speed · ft/s',f.ballSpeed],['Ball to player · ft',dist(ball,p)],['Ball to opponent · ft',dist(ball,q)]].map(([title,v])=>'<div><small>'+title+'</small><strong>'+fmt(v)+'</strong></div>').join('');
+ $('nearest').textContent='Nearest opponent: '+name(near)+' · '+fmt(dist(p,f.xyz[near]))+' ft';
+ $('cursor').setAttribute('d','M'+gX(f)+' 0v113');
+ $('reading').textContent='Current '+fmt(series[i]);
+ $('evidence').textContent='Raw ms '+f.ms+' · source windows '+f.sources.join(', ')+' · '+name(k)+' ('+fmt(p[0])+', '+fmt(p[1])+') ft · '+name(j)+' ('+fmt(q[0])+', '+fmt(q[1])+') ft';
+ $('message').textContent=i===F.length-1?'End of continuous tracking. Select another interval to continue.':'Space plays or pauses · ← → step one observation · Home rewinds';
+}
+function pause(){
+ active=false;if(sync())video.pauseVideo();$('play').textContent='Play';
+}
+function go(k){pause();draw(k);if(sync())video.seekTo(target(),true)}
+function follow(t){
+ let n=i;
+ while(n<F.length-1 && F[n+1].t<=t)n++;
+ while(n>0 && F[n].t>t)n--;
+ if(n!==i)draw(n);
+ if(t>=F.at(-1).t)pause();
+}
+function tick(now){
+ if(sync() && video.getPlayerState()===1){
+  $('play').textContent='Pause';follow((video.getCurrentTime()-313-delta)*1000+anchor-F[0].ms);
+ }else if(active)follow((now-base)*Number($('rate').value));
+ else $('play').textContent='Play';
+ requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+ if(!F.length)return;
+ if(active || (sync() && video.getPlayerState()===1))return pause();
+ if(i===F.length-1)go(0);
+ if(sync()){video.seekTo(target(),true);video.playVideo()}
+ else{active=true;base=performance.now()-F[i].t/Number($('rate').value)}
+};
+$('game').onchange=()=>loadGame($('game').value);
+$('period').onchange=()=>{setClips();loadRun()};
+$('clip').onchange=()=>loadRun();
+$('stride').onchange=()=>loadRun(F[i].ms,ids[selected()],ids[opponent()]);
+$('player').onchange=()=>chooseOpponent();
+$('opp').onchange=$('metric').onchange=()=>{graph();draw(i)};
+$('marks').onclick=e=>{
+ const g=e.target.closest('g[data-k]');if(g){$('player').value=g.dataset.k;chooseOpponent()}
+};
+$('graph').onclick=e=>{
+ const r=$('graph').getBoundingClientRect(),t=(e.clientX-r.left)/r.width*F.at(-1).t;
+ const n=F.findIndex(f=>f.t>=t);go(n<0?F.length-1:n);
+};
+$('seek').oninput=e=>go(+e.target.value);
+$('home').onclick=()=>go(0);$('next').onclick=()=>go(i+1);$('prev').onclick=()=>go(i-1);
+$('mx').onclick=()=>{flipX=!flipX;draw(i)};$('my').onclick=()=>{flipY=!flipY;draw(i)};
+$('rate').onchange=()=>{if(active){pause();$('play').click()}};
+document.onkeydown=e=>{
+ if(['SELECT','TEXTAREA','INPUT'].includes(e.target.tagName))return;
+ const key={Space:'play',ArrowLeft:'prev',ArrowRight:'next',Home:'home'}[e.code];
+ if(key){e.preventDefault();$(key).click()}
+};
+$('cle').onclick=()=>loadGame('0021500622',1,'17',1453165709972,201939,201567);
+$('moz').onclick=()=>loadGame('0021500622',1,'17',1453165691013,202389,202681);
+$('mia').onclick=()=>loadGame('0021500491',2,'207',1451698099203,2547,2585);
+$('ind').onclick=()=>loadGame('0021500652',2,'270',1453524176944,201939);
+const notesKey='rtc.notes.v1';
+const notes=()=>JSON.parse(localStorage.getItem(notesKey)||'[]');
+function showNotes(){
+ $('notes').replaceChildren();
+ for(const n of notes().filter(x=>x.game===game.stats.game && x.run===run.ms)){
+  const b=document.createElement('button');b.textContent=clock(n.clock)+' · '+n.text;
+  b.onclick=()=>go(F.findIndex(f=>f.ms===n.ms));$('notes').append(b);
+ }
+}
+$('save').onclick=()=>{
+ const text=$('note').value.trim();if(!text)return;
+ const n={game:game.stats.game,period:run.period,run:run.ms,ms:F[i].ms,clock:F[i].clock,
+  player:ids[selected()],opponent:ids[opponent()],windows:F[i].sources,text};
+ localStorage.setItem(notesKey,JSON.stringify([...notes(),n]));
+ $('note').value='';$('saved').textContent='Saved in this browser';showNotes();
+};
+$('export').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(notes(),null,2)],{type:'application/json'}));
+ a.download='court-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+function toggleSync(){$('rate').disabled=sync();go(i)}
+$('sync').onchange=()=>{if(ready)video.pauseVideo();toggleSync()};
+function adjust(d){delta=d;$('offset').textContent=fmt(delta)+' s';go(i)}
+$('minus').onclick=()=>adjust(delta-.1);$('plus').onclick=()=>adjust(delta+.1);
+$('match').onclick=()=>{
+ if(!ready)return;
+ video.pauseVideo();$('sync').checked=true;$('rate').disabled=true;
+ adjust(video.getCurrentTime()-313-(F[i].ms-anchor)/1000);
+};
+window.onYouTubeIframeAPIReady=()=>{
+ video=new YT.Player('yt',{videoId:'OC_uQytg8fA',playerVars:{start:313,playsinline:1},events:{
+ onReady:()=>{ready=true;$('sync').checked=true;$('videoStatus').textContent='Use the YouTube controls for film speed.';toggleSync()},
+ onError:()=>{ready=false;$('rate').disabled=false;$('videoStatus').textContent='Embedding unavailable. Use the direct link.'}
+ }});
+};
+$('film').onclick=()=>{
+ pause();$('filmBox').hidden=!$('filmBox').hidden;$('rate').disabled=sync();
+ $('film').textContent=$('filmBox').hidden?'Compare film':'Hide film';
+ if(!window.YT && !$('api')){
+  const script=document.createElement('script');script.id='api';script.src='https://www.youtube.com/iframe_api';
+  document.body.append(script);
+ }
+ if(ready){video.pauseVideo();go(i)}
+};
+window.onunhandledrejection=e=>{$('error').textContent=e.reason.message};
+get('/catalog').then(games=>{
+ games.sort((a,b)=>a.date.localeCompare(b.date));
+ options('game',games.map(g=>[g.game,g.date+' · '+g.title]));
+ $('cle').click();requestAnimationFrame(tick);
+});
+</script></html>

@@ -156,3 +156,22 @@ in a simulated DOM. User suspects a deflection. At 8:31.09 the ball was
 2.66 ft horizontally from Love and 7.58 ft high. By 8:30.13 its x fell
 from 55.78 to 49.30 ft. At 8:29.61 ball–Curry gap was 0.89 ft.
 Inspect film around 5:32 for contact and timing error. No touch assigned.
+
+## 2026-12-29 — Multi-game ingestion and geometry
+
+Preserved the pilot viewer and notes at 9c002cd. Retrieved the remaining
+40 Warriors archives from linouk23 and verified all 42 GSW Git blob IDs
+against README tree f7d4cf2c7e607029abfd5715a0d4073bedae328e. Rechecked
+Dallas–Miami SHA-256. See [archive ledger](archive_audit.md) for game-level
+counts and SHA-256 values. Inputs, cache and exports remain private.
+
+Across 43 game IDs, 20,440 source windows included 1,052 empty. The parser
+set aside 377 conflicting timestamp keys across 18 games and flagged 19,241
+additional observations. The remaining 3,595,702 frames form 6,208 runs.
+All runs passed cache, spacing and initial roster checks. No malformed
+layouts were rejected in this snapshot. More frames can mean extra dead
+time. These counts cannot establish live coverage. Gap cutoff 60 ms
+and clock jump threshold 0.2 s are provisional. Original bytes remain
+available for review. In-memory parser retains conflict versions.
+Synthetic fixtures check identifiers, reordered entities, irregular
+derivatives, repeats, conflicts, gaps, substitutions and geometry.
